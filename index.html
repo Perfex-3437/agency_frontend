@@ -1,0 +1,2141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Instant Order & Lagos Delivery Calculator</title>
+  <style>
+    /* ==========================================================================
+       CSS VARIABLES & THEME TOKENS (Dynamically overridden via JS & URL ?c=)
+       ========================================================================== */
+    :root {
+      --primary: #d946ef;
+      --primary-dark: #a21caf;
+      --tint: #fdf4ff;
+      --border-tint: #f5d0fe;
+      --bg-canvas: #f3f4f6;
+      --surface: #ffffff;
+      --surface-subtle: #f9fafb;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --text-light: #9ca3af;
+      --border-color: #e5e7eb;
+      --success: #16a34a;
+      --success-dark: #15803d;
+      --danger: #dc2626;
+      --radius-xl: 20px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --shadow-card: 0 10px 30px -5px rgba(17, 24, 39, 0.08), 0 4px 12px -2px rgba(17, 24, 39, 0.04);
+      --shadow-float: 0 8px 20px -4px rgba(0, 0, 0, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    /* ==========================================================================
+       RESET & BASE STYLES
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-family: var(--font-sans);
+      background-color: var(--bg-canvas);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      line-height: 1.5;
+    }
+
+    body {
+      min-height: 100vh;
+      padding: 16px 12px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 1rem;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      transition: transform 0.12s ease, background-color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    /* ==========================================================================
+       MAIN FINTECH CHECKOUT CONTAINER (Max-width 480px)
+       ========================================================================== */
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-card);
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      overflow: hidden;
+    }
+
+    /* ==========================================================================
+       VENDOR HEADER
+       ========================================================================== */
+    .vendor-header {
+      background: linear-gradient(135deg, var(--tint) 0%, #ffffff 100%);
+      border-bottom: 1px solid var(--border-tint);
+      padding: 22px 20px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      position: relative;
+    }
+
+    .brand-avatar {
+      width: 60px;
+      height: 60px;
+      min-width: 60px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 2px solid var(--border-tint);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .brand-avatar svg {
+      width: 48px;
+      height: 48px;
+      display: block;
+    }
+
+    .brand-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .brand-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .brand-badge-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .niche-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background-color: var(--tint);
+      color: var(--primary-dark);
+      border: 1px solid var(--border-tint);
+    }
+
+    .verified-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--success);
+    }
+
+    .brand-name {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      word-wrap: break-word;
+    }
+
+    .brand-subtitle {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* ==========================================================================
+       SECTIONS & FORM CONTROLS
+       ========================================================================== */
+    .card-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .section-block {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-step {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    /* Rush Cutoff Banner */
+    .rush-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: var(--radius-md);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #92400e;
+    }
+
+    .rush-toggle-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    /* Item Selector Box */
+    .item-builder {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .field-select, .field-input, .field-textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border-color);
+      background-color: var(--surface);
+      color: var(--text-main);
+      font-size: 0.94rem;
+      font-weight: 500;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .field-select:focus, .field-input:focus, .field-textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--tint);
+    }
+
+    .builder-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .qty-stepper {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      height: 44px;
+    }
+
+    .qty-btn {
+      width: 38px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-main);
+      background: transparent;
+    }
+
+    .qty-btn:hover {
+      background: var(--surface-subtle);
+      color: var(--primary-dark);
+    }
+
+    .qty-value {
+      min-width: 32px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .btn-add-item {
+      flex: 1;
+      height: 44px;
+      border-radius: var(--radius-md);
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.92rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 14px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .btn-add-item:hover {
+      background: var(--primary-dark);
+    }
+
+    /* Active Cart List */
+    .cart-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cart-empty {
+      text-align: center;
+      padding: 18px 12px;
+      border: 1.5px dashed var(--border-color);
+      border-radius: var(--radius-md);
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      background: var(--surface-subtle);
+    }
+
+    .cart-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border-tint);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--radius-md);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+      animation: fadeSlideIn 0.18s ease-out;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .cart-item-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .cart-item-name {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.3;
+    }
+
+    .cart-item-price {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .cart-item-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-stepper {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      height: 32px;
+    }
+
+    .mini-stepper button {
+      width: 28px;
+      height: 100%;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text-main);
+    }
+
+    .mini-stepper span {
+      min-width: 22px;
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .btn-remove {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      color: var(--danger);
+      background: #fef2f2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .btn-remove:hover {
+      background: #fee2e2;
+    }
+
+    /* Add-ons Checklist */
+    .addons-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .addon-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 13px;
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .addon-option:hover {
+      border-color: var(--border-tint);
+      background: var(--surface-subtle);
+    }
+
+    .addon-option.selected {
+      border-color: var(--primary);
+      background: var(--tint);
+    }
+
+    .addon-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .addon-checkbox {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .addon-label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .addon-price {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      white-space: nowrap;
+      margin-left: 8px;
+    }
+
+    /* Promo code row */
+    .promo-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .btn-apply-promo {
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      border: 1.5px solid var(--border-color);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    .btn-apply-promo:hover {
+      background: var(--border-tint);
+      border-color: var(--primary);
+    }
+
+    /* Two-column row for Date & Customer Name */
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 390px) {
+      .two-col-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .input-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .field-textarea {
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    /* ==========================================================================
+       SUMMARY & COST BREAKDOWN CARD
+       ========================================================================== */
+    .summary-card {
+      background: var(--tint);
+      border: 1.5px solid var(--border-tint);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .summary-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .summary-row span:last-child {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .summary-divider {
+      height: 1px;
+      background: var(--border-tint);
+      margin: 4px 0;
+    }
+
+    .summary-total {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .summary-total-label {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .summary-total-amount {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: var(--primary-dark);
+      letter-spacing: -0.02em;
+    }
+
+    .deposit-breakdown-box {
+      margin-top: 6px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border-tint);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.85rem;
+    }
+
+    .deposit-row {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+    }
+
+    .deposit-row.today {
+      color: var(--primary-dark);
+    }
+
+    /* ==========================================================================
+       CHECKOUT CTAS (WhatsApp + Instagram DM + Copy Receipt)
+       ========================================================================== */
+    .checkout-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .checkout-btn-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .checkout-btn-grid.dual {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    @media (max-width: 420px) {
+      .checkout-btn-grid.dual {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .btn-whatsapp {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: var(--radius-lg);
+      background: #16a34a;
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 16px -3px rgba(22, 163, 74, 0.4);
+    }
+
+    .btn-whatsapp:hover {
+      background: #15803d;
+      transform: translateY(-1px);
+    }
+
+    .btn-instagram {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 16px -3px rgba(220, 39, 67, 0.35);
+    }
+
+    .btn-instagram:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    .ig-helper-note {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-align: center;
+      margin-top: -4px;
+    }
+
+    .btn-copy-receipt {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-copy-receipt:hover {
+      background: #f3f4f6;
+      color: var(--text-main);
+    }
+
+    /* Inline Alert Banner */
+    .inline-alert {
+      display: none;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      font-size: 0.85rem;
+      font-weight: 600;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .inline-alert.visible {
+      display: flex;
+      animation: fadeSlideIn 0.16s ease;
+    }
+
+    /* ==========================================================================
+       FOOTER & DISCRETE ADMIN TRIGGER
+       ========================================================================== */
+    .app-footer {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .admin-trigger {
+      color: var(--text-light);
+      font-size: 0.75rem;
+      text-decoration: underline;
+      opacity: 0.75;
+    }
+
+    .admin-trigger:hover {
+      opacity: 1;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       HIDDEN ADMIN PROSPECT LINK GENERATOR MODAL (?admin=1)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeSlideIn 0.18s ease;
+    }
+
+    .admin-modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border-radius: var(--radius-xl);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .admin-modal-header {
+      background: #111827;
+      color: #ffffff;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .admin-modal-title {
+      font-size: 1rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-close-modal {
+      color: #9ca3af;
+      font-size: 1.4rem;
+      line-height: 1;
+      padding: 4px;
+    }
+
+    .btn-close-modal:hover {
+      color: #ffffff;
+    }
+
+    .admin-modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .color-picker-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .color-swatch-input {
+      width: 46px;
+      height: 42px;
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 2px;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .generated-url-box {
+      background: #f3f4f6;
+      border: 1.5px solid #d1d5db;
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      color: #1f2937;
+      word-break: break-all;
+      line-height: 1.45;
+    }
+
+    .admin-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-admin-copy {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: #111827;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+
+    .btn-admin-copy:hover {
+      background: #1f2937;
+    }
+
+    .btn-admin-preview {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.88rem;
+      text-align: center;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-admin-preview:hover {
+      background: var(--primary-dark);
+    }
+
+    /* ==========================================================================
+       TOAST NOTIFICATION
+       ========================================================================== */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #111827;
+      color: #ffffff;
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-float);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+      z-index: 2000;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- MAIN CHECKOUT APPLICATION SHELL -->
+  <main class="app-shell" id="appShell">
+    <!-- Vendor Brand Header -->
+    <header class="vendor-header">
+      <div class="brand-avatar" id="brandAvatar" aria-hidden="true"></div>
+      <div class="brand-meta">
+        <div class="brand-badge-row">
+          <span class="niche-pill" id="nicheBadge">Cakes &amp; Treats</span>
+          <span class="verified-dot">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            Instant Quote
+          </span>
+        </div>
+        <h1 class="brand-name" id="brandNameDisplay">Lagos Luxury Cakes</h1>
+        <p class="brand-subtitle" id="brandTagline">Select items &amp; Lagos zone for instant WhatsApp &amp; IG quote</p>
+      </div>
+    </header>
+
+    <div class="card-body">
+      <!-- RUSH / SAME-DAY CUTOFF BANNER -->
+      <div class="rush-banner" id="rushBanner">
+        <span>⚠️ Same-day dispatch cutoff: 12:00 PM</span>
+        <label class="rush-toggle-label">
+          <input type="checkbox" id="rushToggle" class="addon-checkbox" />
+          <span>Rush Order</span>
+        </label>
+      </div>
+
+      <!-- STEP 1: PRODUCT CATALOG & MULTI-ITEM CART -->
+      <section class="section-block" aria-labelledby="step1Title">
+        <div class="section-header">
+          <h2 class="section-title" id="step1Title">
+            <span class="section-step">1</span> Build Your Order
+          </h2>
+          <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;" id="cartCountLabel">0 items</span>
+        </div>
+
+        <!-- Product Picker + Add Button -->
+        <div class="item-builder">
+          <select id="productSelect" class="field-select" aria-label="Choose product"></select>
+          <div class="builder-actions">
+            <div class="qty-stepper" role="group" aria-label="Quantity selector">
+              <button type="button" class="qty-btn" id="builderMinus" aria-label="Decrease quantity">−</button>
+              <span class="qty-value" id="builderQty">1</span>
+              <button type="button" class="qty-btn" id="builderPlus" aria-label="Increase quantity">+</button>
+            </div>
+            <button type="button" class="btn-add-item" id="addToCartBtn">
+              <span>+ Add to Order</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Active Multi-Item Cart List -->
+        <div class="cart-list" id="cartList" aria-live="polite"></div>
+      </section>
+
+      <!-- STEP 2: OPTIONAL EXTRAS / ADD-ONS -->
+      <section class="section-block" aria-labelledby="step2Title">
+        <div class="section-header">
+          <h2 class="section-title" id="step2Title">
+            <span class="section-step">2</span> Optional Extras &amp; Upgrades
+          </h2>
+        </div>
+        <div class="addons-grid" id="addonsContainer"></div>
+
+        <!-- Promo Code Input -->
+        <div class="promo-row">
+          <input type="text" id="promoCodeInput" class="field-input" placeholder="Promo code (e.g. LAGOS10)" style="text-transform: uppercase;" />
+          <button type="button" class="btn-apply-promo" id="applyPromoBtn">Apply</button>
+        </div>
+      </section>
+
+      <!-- STEP 3: LAGOS DELIVERY ZONE -->
+      <section class="section-block" aria-labelledby="step3Title">
+        <div class="section-header">
+          <h2 class="section-title" id="step3Title">
+            <span class="section-step">3</span> Lagos Dispatch Zone
+          </h2>
+        </div>
+        <select id="zoneSelect" class="field-select" aria-label="Select Lagos delivery zone"></select>
+      </section>
+
+      <!-- STEP 4: DELIVERY DATE & ORDER NOTES -->
+      <section class="section-block" aria-labelledby="step4Title">
+        <div class="section-header">
+          <h2 class="section-title" id="step4Title">
+            <span class="section-step">4</span> Delivery Details &amp; Notes
+          </h2>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="input-group">
+            <label for="deliveryDate" class="input-label">Preferred Date</label>
+            <input type="date" id="deliveryDate" class="field-input" />
+          </div>
+          <div class="input-group">
+            <label for="customerName" class="input-label">Your Name</label>
+            <input type="text" id="customerName" class="field-input" placeholder="e.g. Chioma Adeyemi" />
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label for="orderNote" class="input-label" id="noteLabel">Special Instructions / Customizations</label>
+          <textarea id="orderNote" class="field-textarea" placeholder="Add cake inscription, flavour, hair parting, or exact street address..."></textarea>
+        </div>
+      </section>
+
+      <!-- LIVE COST BREAKDOWN SUMMARY -->
+      <section class="summary-card" aria-label="Order cost breakdown">
+        <div class="summary-row">
+          <span>Items Subtotal</span>
+          <span id="subtotalDisplay">₦0</span>
+        </div>
+        <div class="summary-row">
+          <span>Extras &amp; Add-ons</span>
+          <span id="addonsTotalDisplay">₦0</span>
+        </div>
+        <div class="summary-row" id="discountRow" style="display: none; color: var(--success-dark);">
+          <span id="discountLabel">Promo Discount</span>
+          <span id="discountDisplay">-₦0</span>
+        </div>
+        <div class="summary-row">
+          <span id="deliveryZoneLabel">Lagos Dispatch</span>
+          <span id="deliveryFeeDisplay">₦0</span>
+        </div>
+        <div class="summary-divider"></div>
+        <div class="summary-total">
+          <span class="summary-total-label">Grand Total</span>
+          <span class="summary-total-amount" id="grandTotalDisplay">₦0</span>
+        </div>
+        <div class="deposit-breakdown-box" id="depositBox" style="display: none;">
+          <div class="deposit-row today">
+            <span>Deposit Due Today (<span id="depositPctLabel">50</span>%):</span>
+            <span id="depositDueDisplay">₦0</span>
+          </div>
+          <div class="deposit-row">
+            <span>Balance on Delivery:</span>
+            <span id="balanceDueDisplay">₦0</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- VALIDATION MESSAGE & DUAL CHECKOUT (WHATSAPP + IG DM) -->
+      <div class="checkout-actions">
+        <div class="inline-alert" id="validationAlert" role="alert">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span id="validationText">Please add at least 1 item to your order first.</span>
+        </div>
+
+        <div class="checkout-btn-grid" id="checkoutBtnGrid">
+          <button type="button" class="btn-whatsapp" id="whatsappCheckoutBtn">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.758.459 3.475 1.331 4.988L2 22l5.184-1.359a9.927 9.927 0 0 0 4.847 1.258h.004c5.515 0 9.969-4.453 9.969-9.969A9.914 9.914 0 0 0 19.08 4.918 9.908 9.908 0 0 0 12.031 2zm5.805 14.273c-.245.691-1.425 1.321-1.976 1.403-.504.075-1.142.107-1.843-.116-.426-.135-.973-.316-1.674-.618-2.946-1.271-4.87-4.236-5.017-4.432-.147-.196-1.198-1.594-1.198-3.041 0-1.447.759-2.158 1.028-2.452.27-.294.588-.368.784-.368.196 0 .392.002.564.01.181.009.423-.069.662.505.245.588.833 2.035.906 2.182.074.147.123.319.025.515-.098.196-.147.319-.294.49-.147.172-.309.383-.441.515-.147.147-.3.306-.129.6.172.294.762 1.257 1.636 2.036 1.124 1.002 2.071 1.313 2.365 1.46.294.147.466.123.637-.074.172-.196.735-.858.931-1.152.196-.294.392-.245.662-.147.27.098 1.716.809 2.01.956.294.147.49.221.564.343.073.123.073.711-.172 1.402z"/>
+            </svg>
+            <span>Send Order on WhatsApp</span>
+          </button>
+
+          <button type="button" class="btn-instagram" id="instagramCheckoutBtn" style="display: none;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+            <span>Order on Instagram DM</span>
+          </button>
+        </div>
+        <div class="ig-helper-note" id="igHelperNote" style="display: none;">
+          ℹ️ IG DM will copy receipt &amp; open IG chat (paste if prefilled text is omitted).
+        </div>
+
+        <button type="button" class="btn-copy-receipt" id="copyReceiptBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>Copy Formatted Order Receipt</span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- FOOTER WITH SUBTLE PROSPECT GENERATOR TRIGGER -->
+  <footer class="app-footer">
+    <span>Instant Lagos Order Calculator</span>
+    <span>•</span>
+    <button type="button" class="admin-trigger" id="openAdminBtn">Vendor Link &amp; JSON Tool</button>
+  </footer>
+
+  <!-- HIDDEN PROSPECT LINK GENERATOR MODAL (?admin=1) -->
+  <div class="modal-backdrop" id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+    <div class="admin-modal">
+      <div class="admin-modal-header">
+        <h2 class="admin-modal-title" id="adminModalTitle">
+          <span>⚡</span> Vendor Link &amp; JSON Generator
+        </h2>
+        <button type="button" class="btn-close-modal" id="closeAdminBtn" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="admin-modal-body">
+        <div class="input-group">
+          <label for="adminNiche" class="input-label">1. Select Vendor Niche</label>
+          <select id="adminNiche" class="field-select">
+            <option value="cakes">Cakes &amp; Treats (Berry Theme)</option>
+            <option value="wigs">Luxury Wigs &amp; Hair (Crimson Theme)</option>
+            <option value="hampers">December Hampers &amp; Gifts (Amber Gold Theme)</option>
+          </select>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="input-group">
+            <label for="adminBrand" class="input-label">2. Brand Name</label>
+            <input type="text" id="adminBrand" class="field-input" placeholder="e.g. Bella Bakes Lagos" />
+          </div>
+          <div class="input-group">
+            <label for="adminSlug" class="input-label">Client Slug Key (ID)</label>
+            <input type="text" id="adminSlug" class="field-input" placeholder="e.g. bellabakes" />
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="input-group">
+            <label for="adminPhone" class="input-label">WhatsApp Number (080... or 234...)</label>
+            <input type="tel" id="adminPhone" class="field-input" placeholder="08031234567" />
+          </div>
+          <div class="input-group">
+            <label for="adminIg" class="input-label">Instagram Handle (No @)</label>
+            <input type="text" id="adminIg" class="field-input" placeholder="bellabakeslagos" />
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="input-group">
+            <label for="adminDeposit" class="input-label">Deposit % (0 for full)</label>
+            <input type="number" id="adminDeposit" class="field-input" placeholder="50" min="0" max="100" />
+          </div>
+          <div class="input-group">
+            <label for="adminPromo" class="input-label">Default Promo Code &amp; Off</label>
+            <input type="text" id="adminPromo" class="field-input" placeholder="LAGOS10:10% or LAGOS5000:5000" />
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label for="adminColorHex" class="input-label">Brand Hex Color Override</label>
+          <div class="color-picker-row">
+            <input type="color" id="adminColorPicker" class="color-swatch-input" value="#d946ef" aria-label="Pick brand color" />
+            <input type="text" id="adminColorHex" class="field-input" placeholder="e.g. db2777" maxlength="7" />
+            <button type="button" id="adminResetColor" style="font-size:0.78rem; font-weight:700; color:var(--text-muted); padding:8px;">Reset</button>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label class="input-label">Generated Shareable Link</label>
+          <div class="generated-url-box" id="generatedUrlDisplay"></div>
+        </div>
+
+        <div class="input-group">
+          <label class="input-label">Ready-to-Paste PAYING_CLIENTS JSON Entry</label>
+          <div class="generated-url-box" id="generatedJsonDisplay"></div>
+        </div>
+
+        <div class="admin-btn-row">
+          <button type="button" class="btn-admin-copy" id="copyProspectUrlBtn">Copy Share Link</button>
+          <button type="button" class="btn-admin-copy" id="copyJsonEntryBtn" style="background:#047857;">Copy JSON Entry</button>
+        </div>
+        <div style="text-align: center; margin-top: 4px;">
+          <a href="#" class="btn-admin-preview" id="previewProspectUrlBtn" target="_blank" rel="noopener" style="padding: 10px; border-radius: var(--radius-md);">Open Live Page ↗</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST FEEDBACK -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* ==========================================================================
+       PAYING CLIENTS REGISTRY (Multi-Tenant Database)
+       ========================================================================== */
+    const PAYING_CLIENTS = {
+      bellabakes: {
+        niche: "cakes",
+        brandName: "Bella Bakes & Treats",
+        whatsapp: "2348095550192",
+        igHandle: "bellabakeslagos",
+        color: "db2777",
+        depositPct: 50,
+        promoCode: "LAGOS10",
+        discountType: "percent",
+        discountValue: 10,
+        logoUrl: ""
+      },
+      crowntresses: {
+        niche: "wigs",
+        brandName: "Crown Tresses Lekki",
+        whatsapp: "2348125550148",
+        igHandle: "crowntresses_lekki",
+        color: "be123c",
+        depositPct: 70,
+        promoCode: "VIP5000",
+        discountType: "fixed",
+        discountValue: 5000,
+        logoUrl: ""
+      },
+      goldenhampers: {
+        niche: "hampers",
+        brandName: "The Gifting Concierge NG",
+        whatsapp: "2347065550177",
+        igHandle: "giftingconciergeng",
+        color: "b45309",
+        depositPct: 100,
+        promoCode: "XMAS2026",
+        discountType: "percent",
+        discountValue: 5,
+        logoUrl: ""
+      }
+    };
+
+    /* ==========================================================================
+       CUSTOM INLINE SVG LOGOS & NICHE PRESET CATALOGS
+       ========================================================================== */
+    const NICHE_PRESETS = {
+      cakes: {
+        key: "cakes",
+        label: "Cakes & Treats",
+        defaultBrand: "Velvet Crumb Cakes Lagos",
+        tagline: "Select cake size, extras & Lagos delivery zone",
+        notePlaceholder: "Cake inscription (e.g. Happy Birthday Tolu!), sponge flavour, colour theme...",
+        theme: {
+          primary: "#d946ef",
+          primaryDark: "#a21caf",
+          tint: "#fdf4ff",
+          borderTint: "#f5d0fe"
+        },
+        svgLogo: `
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="30" fill="var(--tint)" stroke="var(--primary)" stroke-width="2.5"/>
+            <path d="M16 18L17.2 20.8L20 22L17.2 23.2L16 26L14.8 23.2L12 22L14.8 20.8L16 18Z" fill="var(--primary)"/>
+            <path d="M48 16L48.9 18.1L51 19L48.9 19.9L48 22L47.1 19.9L45 19L47.1 18.1L48 16Z" fill="var(--primary-dark)"/>
+            <rect x="30.5" y="16" width="3" height="7" rx="1.5" fill="var(--primary-dark)"/>
+            <path d="M32 10.5C32 10.5 34.5 13 34.5 14.5C34.5 15.88 33.38 17 32 17C30.62 17 29.5 15.88 29.5 14.5C29.5 13 32 10.5 32 10.5Z" fill="#f59e0b"/>
+            <rect x="22" y="23" width="20" height="10" rx="3" fill="#ffffff" stroke="var(--primary-dark)" stroke-width="2.2"/>
+            <path d="M22 27C24 29 26 29 28 27C30 29 32 29 34 27C36 29 38 29 40 27L42 27" stroke="var(--primary)" stroke-width="2" stroke-linecap="round"/>
+            <rect x="16" y="33" width="32" height="13" rx="3.5" fill="var(--primary)" stroke="var(--primary-dark)" stroke-width="2.2"/>
+            <path d="M16 38C19 40.5 22 40.5 25 38C28 40.5 31 40.5 34 38C37 40.5 40 40.5 43 38C45 39.5 46.5 39.5 48 38" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+            <path d="M13 46H51" stroke="var(--primary-dark)" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M27 46L25 51H39L37 46" fill="var(--primary-dark)"/>
+          </svg>
+        `,
+        products: [
+          { id: "cake_bento", name: "Bento Mini Cake (4-inch)", price: 15000 },
+          { id: "cake_6in", name: '6" 2-Layer Whipped/Buttercream Cake', price: 25000 },
+          { id: "cake_8in", name: '8" Celebration 2-Layer Cake', price: 38000 },
+          { id: "cake_10in", name: '10" Luxury Party Cake', price: 52000 },
+          { id: "cake_chops", name: "Small Chops Party Platter (50 pcs)", price: 22000 }
+        ],
+        addons: [
+          { id: "addon_topper", name: "Custom Gold Acrylic Topper", price: 3500 },
+          { id: "addon_berries", name: "Fresh Strawberries & Chocolate Drip", price: 5000 },
+          { id: "addon_sparklers", name: "Golden Fountain Sparklers Pack", price: 2000 },
+          { id: "addon_express_cake", name: "Express Same-Day Rush Prep", price: 6000 }
+        ]
+      },
+
+      wigs: {
+        key: "wigs",
+        label: "Luxury Wigs & Hair",
+        defaultBrand: "Mane Velvet Luxury Hair",
+        tagline: "Select unit length, styling add-ons & Lagos dispatch",
+        notePlaceholder: "Cap size (S/M/L), lace tint preference, middle or side part...",
+        theme: {
+          primary: "#e11d48",
+          primaryDark: "#9f1239",
+          tint: "#fff1f2",
+          borderTint: "#fecdd3"
+        },
+        svgLogo: `
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="30" fill="var(--tint)" stroke="var(--primary)" stroke-width="2.5"/>
+            <path d="M23 18L26 12L32 16L38 12L41 18H23Z" fill="#f59e0b" stroke="var(--primary-dark)" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M20 28C20 21.3726 25.3726 17 32 17C38.6274 17 44 21.3726 44 28C44 37 47 43 49 48C44 48 41 45 40 40C39 45 36 49 32 49C28 49 25 45 24 40C23 45 20 48 15 48C17 43 20 37 20 28Z" fill="var(--primary)" stroke="var(--primary-dark)" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M26 29C26 25.5 28.6863 23 32 23C35.3137 23 38 25.5 38 29C38 34 35.3137 38 32 38C28.6863 38 26 34 26 29Z" fill="#ffffff" stroke="var(--primary-dark)" stroke-width="1.8"/>
+            <path d="M21 31C21 36 19.5 41 18 44" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M43 31C43 36 44.5 41 46 44" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        `,
+        products: [
+          { id: "wig_12bob", name: '12" Bone Straight Blunt Bob (13x4)', price: 85000 },
+          { id: "wig_16viet", name: '16" Double Drawn Vietnamese Straight', price: 135000 },
+          { id: "wig_20burmese", name: '20" Burmese Curly HD Frontal Wig', price: 165000 },
+          { id: "wig_24raw", name: '24" Raw Donor Body Wave Unit', price: 210000 },
+          { id: "wig_bundles", name: "3 Full Bundles + 5x5 HD Closure", price: 120000 }
+        ],
+        addons: [
+          { id: "addon_revamp", name: "Full Salon Styling & Silk Press", price: 12000 },
+          { id: "addon_knots", name: "HD Lace Bleaching & Pre-Plucking", price: 8000 },
+          { id: "addon_silkbag", name: "Satin Storage Bag + Edge Wax Stick", price: 6500 },
+          { id: "addon_express_wig", name: "Same-Day VIP Dispatch Rider", price: 5000 }
+        ]
+      },
+
+      hampers: {
+        key: "hampers",
+        label: "December Hampers & Gifts",
+        defaultBrand: "Gilded Box Hampers Lagos",
+        tagline: "Select hamper tier, luxury extras & Lagos delivery",
+        notePlaceholder: "Gift card message, ribbon colour preference, recipient phone number...",
+        theme: {
+          primary: "#d97706",
+          primaryDark: "#92400e",
+          tint: "#fffbeb",
+          borderTint: "#fde68a"
+        },
+        svgLogo: `
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="30" fill="var(--tint)" stroke="var(--primary)" stroke-width="2.5"/>
+            <path d="M32 23C32 23 23 15 19 19C15 23 24 23 32 23Z" fill="var(--primary)" stroke="var(--primary-dark)" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M32 23C32 23 41 15 45 19C49 23 40 23 32 23Z" fill="var(--primary)" stroke="var(--primary-dark)" stroke-width="2" stroke-linejoin="round"/>
+            <rect x="16" y="23" width="32" height="7" rx="2.5" fill="#ffffff" stroke="var(--primary-dark)" stroke-width="2.2"/>
+            <rect x="18" y="30" width="28" height="19" rx="3" fill="var(--primary)" stroke="var(--primary-dark)" stroke-width="2.2"/>
+            <rect x="29" y="23" width="6" height="26" fill="#ffffff" stroke="var(--primary-dark)" stroke-width="1.8"/>
+            <circle cx="15" cy="15" r="1.8" fill="var(--primary-dark)"/>
+            <circle cx="49" cy="15" r="1.8" fill="var(--primary-dark)"/>
+          </svg>
+        `,
+        products: [
+          { id: "hamp_mini", name: "Classic Festive Mini Gift Box", price: 35000 },
+          { id: "hamp_exec", name: "Executive Corporate Wicker Hamper", price: 65000 },
+          { id: "hamp_vip", name: "VIP Wine, Chocolate & Gourmet Basket", price: 110000 },
+          { id: "hamp_couple", name: "His & Hers Luxury Couple Box", price: 85000 },
+          { id: "hamp_scent", name: "Arabian Perfume & Treat Gift Set", price: 55000 }
+        ],
+        addons: [
+          { id: "addon_wine", name: "Sparkling Non-Alcoholic Wine Upgrade", price: 15000 },
+          { id: "addon_flask", name: "Custom Name-Engraved Insulated Flask", price: 8500 },
+          { id: "addon_card", name: "Handwritten Gold-Foil Calligraphy Card", price: 2500 },
+          { id: "addon_express_hamp", name: "Priority Doorstep Rider Dispatch", price: 4500 }
+        ]
+      }
+    };
+
+    /* ==========================================================================
+       LAGOS DELIVERY ZONES ENGINE
+       ========================================================================== */
+    const LAGOS_ZONES = [
+      { id: "pickup", name: "Store Pickup (Self / Own Rider)", fee: 0 },
+      { id: "yaba_surulere", name: "Yaba / Surulere / Ebute Metta", fee: 2500 },
+      { id: "ikeja_maryland", name: "Ikeja / Maryland / Gbagada", fee: 3000 },
+      { id: "lekki1_vi", name: "Lekki Phase 1 / Victoria Island / Ikoyi", fee: 3500 },
+      { id: "festac_okota", name: "Festac / Okota / Isolo", fee: 3500 },
+      { id: "magodo_berger", name: "Magodo / Omole / Ojodu Berger", fee: 3500 },
+      { id: "chevron_ikate", name: "Chevron / Ikate / Osapa London", fee: 4000 },
+      { id: "ajah_sangotedo", name: "Ajah / Sangotedo / Abraham Adesanya", fee: 4500 }
+    ];
+
+    /* ==========================================================================
+       UTILITY FUNCTIONS
+       ========================================================================== */
+    function sanitizeNigerianPhone(rawPhone) {
+      if (!rawPhone) return "2348000000000";
+      let digits = String(rawPhone).replace(/\D/g, "");
+      if (!digits) return "2348000000000";
+      if (digits.startsWith("0") && digits.length === 11) {
+        digits = "234" + digits.slice(1);
+      } else if (digits.length === 10 && /^[789][01]\d{8}$/.test(digits)) {
+        digits = "234" + digits;
+      }
+      return digits;
+    }
+
+    function sanitizeInstagramHandle(rawIg) {
+      if (!rawIg) return "";
+      return String(rawIg).trim().replace(/^@/, "").replace(/[^a-zA-Z0-9._]/g, "");
+    }
+
+    function normalizeHexColor(hexInput) {
+      if (!hexInput) return null;
+      const clean = String(hexInput).trim().replace(/^#/, "");
+      if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+        return "#" + clean.toLowerCase();
+      }
+      return null;
+    }
+
+    function applyBrandTheme(hexColor, fallbackTheme) {
+      const root = document.documentElement;
+      const validHex = normalizeHexColor(hexColor);
+
+      if (!validHex) {
+        root.style.setProperty("--primary", fallbackTheme.primary);
+        root.style.setProperty("--primary-dark", fallbackTheme.primaryDark);
+        root.style.setProperty("--tint", fallbackTheme.tint);
+        root.style.setProperty("--border-tint", fallbackTheme.borderTint);
+        return;
+      }
+
+      const r = parseInt(validHex.slice(1, 3), 16);
+      const g = parseInt(validHex.slice(3, 5), 16);
+      const b = parseInt(validHex.slice(5, 7), 16);
+
+      const darkR = Math.max(0, Math.round(r * 0.76));
+      const darkG = Math.max(0, Math.round(g * 0.76));
+      const darkB = Math.max(0, Math.round(b * 0.76));
+      const primaryDark = `#${[darkR, darkG, darkB].map(v => v.toString(16).padStart(2, "0")).join("")}`;
+
+      const tintR = Math.round(r + (255 - r) * 0.93);
+      const tintG = Math.round(g + (255 - g) * 0.93);
+      const tintB = Math.round(b + (255 - b) * 0.93);
+      const tint = `#${[tintR, tintG, tintB].map(v => v.toString(16).padStart(2, "0")).join("")}`;
+
+      const borderR = Math.round(r + (255 - r) * 0.78);
+      const borderG = Math.round(g + (255 - g) * 0.78);
+      const borderB = Math.round(b + (255 - b) * 0.78);
+      const borderTint = `#${[borderR, borderG, borderB].map(v => v.toString(16).padStart(2, "0")).join("")}`;
+
+      root.style.setProperty("--primary", validHex);
+      root.style.setProperty("--primary-dark", primaryDark);
+      root.style.setProperty("--tint", tint);
+      root.style.setProperty("--border-tint", borderTint);
+    }
+
+    function formatNaira(amount) {
+      return "₦" + Number(amount || 0).toLocaleString("en-NG");
+    }
+
+    /* ==========================================================================
+       APPLICATION STATE & URL ROUTING
+       ========================================================================== */
+    const state = {
+      nicheKey: "cakes",
+      brandName: "",
+      whatsapp: "2348000000000",
+      igHandle: "",
+      customColor: null,
+      logoUrl: "",
+      depositPct: null, // e.g. 50
+      clientPromoCode: "",
+      discountType: "percent", // "percent" or "fixed"
+      discountValue: 0,
+      appliedDiscountAmount: 0,
+      isRushOrder: false,
+      builderQty: 1,
+      cart: [],
+      selectedAddons: new Set(),
+      selectedZoneId: LAGOS_ZONES[0].id
+    };
+
+    function parseRouteParams() {
+      const params = new URLSearchParams(window.location.search);
+      const clientSlug = (params.get("id") || "").trim().toLowerCase();
+      const clientRecord = clientSlug && PAYING_CLIENTS[clientSlug] ? PAYING_CLIENTS[clientSlug] : null;
+
+      const rawNiche = (clientRecord?.niche || params.get("n") || "cakes").trim().toLowerCase();
+      state.nicheKey = NICHE_PRESETS[rawNiche] ? rawNiche : "cakes";
+      const preset = NICHE_PRESETS[state.nicheKey];
+
+      const rawBrand = params.get("b");
+      state.brandName = (clientRecord?.brandName || (rawBrand && rawBrand.trim()) || preset.defaultBrand).trim();
+
+      const rawPhone = clientRecord?.whatsapp || params.get("w") || "";
+      state.whatsapp = sanitizeNigerianPhone(rawPhone);
+
+      const rawIg = clientRecord?.igHandle || params.get("ig") || "";
+      state.igHandle = sanitizeInstagramHandle(rawIg);
+
+      const rawColor = params.get("c") || clientRecord?.color || "";
+      state.customColor = normalizeHexColor(rawColor);
+
+      state.logoUrl = clientRecord?.logoUrl || "";
+
+      // Deposit percentage (?dep= or clientRecord)
+      const rawDep = params.get("dep") !== null ? Number(params.get("dep")) : (clientRecord?.depositPct ?? null);
+      state.depositPct = !isNaN(rawDep) && rawDep > 0 && rawDep <= 100 ? rawDep : null;
+
+      // Promo code settings
+      state.clientPromoCode = (clientRecord?.promoCode || params.get("promo") || "").trim().toUpperCase();
+      state.discountType = clientRecord?.discountType || (params.get("dtype") === "fixed" ? "fixed" : "percent");
+      const rawDval = Number(clientRecord?.discountValue ?? params.get("dval") ?? 0);
+      state.discountValue = !isNaN(rawDval) ? rawDval : 0;
+
+      const isAdmin = params.get("admin") === "1";
+      return { isAdmin };
+    }
+
+    /* ==========================================================================
+       DOM REFERENCES
+       ========================================================================== */
+    const dom = {
+      brandAvatar: document.getElementById("brandAvatar"),
+      nicheBadge: document.getElementById("nicheBadge"),
+      brandNameDisplay: document.getElementById("brandNameDisplay"),
+      brandTagline: document.getElementById("brandTagline"),
+      rushBanner: document.getElementById("rushBanner"),
+      rushToggle: document.getElementById("rushToggle"),
+      productSelect: document.getElementById("productSelect"),
+      builderMinus: document.getElementById("builderMinus"),
+      builderPlus: document.getElementById("builderPlus"),
+      builderQty: document.getElementById("builderQty"),
+      addToCartBtn: document.getElementById("addToCartBtn"),
+      cartCountLabel: document.getElementById("cartCountLabel"),
+      cartList: document.getElementById("cartList"),
+      addonsContainer: document.getElementById("addonsContainer"),
+      promoCodeInput: document.getElementById("promoCodeInput"),
+      applyPromoBtn: document.getElementById("applyPromoBtn"),
+      zoneSelect: document.getElementById("zoneSelect"),
+      deliveryDate: document.getElementById("deliveryDate"),
+      customerName: document.getElementById("customerName"),
+      orderNote: document.getElementById("orderNote"),
+      subtotalDisplay: document.getElementById("subtotalDisplay"),
+      addonsTotalDisplay: document.getElementById("addonsTotalDisplay"),
+      discountRow: document.getElementById("discountRow"),
+      discountLabel: document.getElementById("discountLabel"),
+      discountDisplay: document.getElementById("discountDisplay"),
+      deliveryZoneLabel: document.getElementById("deliveryZoneLabel"),
+      deliveryFeeDisplay: document.getElementById("deliveryFeeDisplay"),
+      grandTotalDisplay: document.getElementById("grandTotalDisplay"),
+      depositBox: document.getElementById("depositBox"),
+      depositPctLabel: document.getElementById("depositPctLabel"),
+      depositDueDisplay: document.getElementById("depositDueDisplay"),
+      balanceDueDisplay: document.getElementById("balanceDueDisplay"),
+      validationAlert: document.getElementById("validationAlert"),
+      validationText: document.getElementById("validationText"),
+      checkoutBtnGrid: document.getElementById("checkoutBtnGrid"),
+      whatsappCheckoutBtn: document.getElementById("whatsappCheckoutBtn"),
+      instagramCheckoutBtn: document.getElementById("instagramCheckoutBtn"),
+      igHelperNote: document.getElementById("igHelperNote"),
+      copyReceiptBtn: document.getElementById("copyReceiptBtn"),
+      toast: document.getElementById("toast"),
+      // Admin modal
+      adminModal: document.getElementById("adminModal"),
+      openAdminBtn: document.getElementById("openAdminBtn"),
+      closeAdminBtn: document.getElementById("closeAdminBtn"),
+      adminNiche: document.getElementById("adminNiche"),
+      adminBrand: document.getElementById("adminBrand"),
+      adminSlug: document.getElementById("adminSlug"),
+      adminPhone: document.getElementById("adminPhone"),
+      adminIg: document.getElementById("adminIg"),
+      adminDeposit: document.getElementById("adminDeposit"),
+      adminPromo: document.getElementById("adminPromo"),
+      adminColorPicker: document.getElementById("adminColorPicker"),
+      adminColorHex: document.getElementById("adminColorHex"),
+      adminResetColor: document.getElementById("adminResetColor"),
+      generatedUrlDisplay: document.getElementById("generatedUrlDisplay"),
+      generatedJsonDisplay: document.getElementById("generatedJsonDisplay"),
+      copyProspectUrlBtn: document.getElementById("copyProspectUrlBtn"),
+      copyJsonEntryBtn: document.getElementById("copyJsonEntryBtn"),
+      previewProspectUrlBtn: document.getElementById("previewProspectUrlBtn")
+    };
+
+    function showToast(message) {
+      dom.toast.textContent = message;
+      dom.toast.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        dom.toast.classList.remove("show");
+      }, 2600);
+    }
+
+    function renderBrandHeader() {
+      const preset = NICHE_PRESETS[state.nicheKey];
+      applyBrandTheme(state.customColor, preset.theme);
+
+      document.title = `${state.brandName} — Instant Order & Lagos Delivery`;
+      dom.nicheBadge.textContent = preset.label;
+      dom.brandNameDisplay.textContent = state.brandName;
+      dom.brandTagline.textContent = preset.tagline;
+      dom.orderNote.placeholder = preset.notePlaceholder;
+
+      if (state.logoUrl) {
+        const img = document.createElement("img");
+        img.src = state.logoUrl;
+        img.alt = `${state.brandName} logo`;
+        img.onerror = () => { dom.brandAvatar.innerHTML = preset.svgLogo; };
+        dom.brandAvatar.innerHTML = "";
+        dom.brandAvatar.appendChild(img);
+      } else {
+        dom.brandAvatar.innerHTML = preset.svgLogo;
+      }
+
+      // Render Dual Checkout Buttons setup
+      if (state.igHandle) {
+        dom.checkoutBtnGrid.classList.add("dual");
+        dom.instagramCheckoutBtn.style.display = "flex";
+        dom.igHelperNote.style.display = "block";
+      } else {
+        dom.checkoutBtnGrid.classList.remove("dual");
+        dom.instagramCheckoutBtn.style.display = "none";
+        dom.igHelperNote.style.display = "none";
+      }
+    }
+
+    function renderCatalogAndZones() {
+      const preset = NICHE_PRESETS[state.nicheKey];
+
+      dom.productSelect.innerHTML = preset.products
+        .map(item => `<option value="${item.id}">${item.name} — ${formatNaira(item.price)}</option>`)
+        .join("");
+
+      dom.addonsContainer.innerHTML = preset.addons
+        .map(addon => {
+          const checked = state.selectedAddons.has(addon.id);
+          return `
+            <label class="addon-option ${checked ? "selected" : ""}" data-addon-id="${addon.id}">
+              <span class="addon-left">
+                <input type="checkbox" class="addon-checkbox" value="${addon.id}" ${checked ? "checked" : ""} />
+                <span class="addon-label">${addon.name}</span>
+              </span>
+              <span class="addon-price">+${formatNaira(addon.price)}</span>
+            </label>
+          `;
+        })
+        .join("");
+
+      dom.zoneSelect.innerHTML = LAGOS_ZONES
+        .map(zone => `<option value="${zone.id}">${zone.name} (${zone.fee === 0 ? "FREE" : formatNaira(zone.fee)})</option>`)
+        .join("");
+
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const yyyy = tomorrow.getFullYear();
+      const mm = String(tomorrow.getMonth() + 1).padStart(2, "0");
+      const dd = String(tomorrow.getDate()).padStart(2, "0");
+      dom.deliveryDate.min = `${yyyy}-${mm}-${dd}`;
+      dom.deliveryDate.value = `${yyyy}-${mm}-${dd}`;
+    }
+
+    function renderCart() {
+      const totalUnits = state.cart.reduce((sum, item) => sum + item.qty, 0);
+      dom.cartCountLabel.textContent = `${totalUnits} ${totalUnits === 1 ? "item" : "items"}`;
+
+      if (state.cart.length === 0) {
+        dom.cartList.innerHTML = `
+          <div class="cart-empty">
+            No items added yet. Choose an item above and tap <strong>+ Add to Order</strong>.
+          </div>
+        `;
+        recalculateTotals();
+        return;
+      }
+
+      dom.validationAlert.classList.remove("visible");
+
+      dom.cartList.innerHTML = state.cart
+        .map((item, idx) => `
+          <div class="cart-item">
+            <div class="cart-item-info">
+              <div class="cart-item-name">${item.name}</div>
+              <div class="cart-item-price">${formatNaira(item.price)} each • Line: <strong>${formatNaira(item.price * item.qty)}</strong></div>
+            </div>
+            <div class="cart-item-controls">
+              <div class="mini-stepper">
+                <button type="button" data-action="dec" data-index="${idx}" aria-label="Decrease quantity">−</button>
+                <span>${item.qty}</span>
+                <button type="button" data-action="inc" data-index="${idx}" aria-label="Increase quantity">+</button>
+              </div>
+              <button type="button" class="btn-remove" data-action="del" data-index="${idx}" aria-label="Remove item" title="Remove item">✕</button>
+            </div>
+          </div>
+        `)
+        .join("");
+
+      recalculateTotals();
+    }
+
+    /**
+     * CENTRALIZED CALCULATION FUNCTION
+     */
+    function calculateOrderNumbers() {
+      const preset = NICHE_PRESETS[state.nicheKey];
+      const itemsSubtotal = state.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+
+      let addonsTotal = 0;
+      const chosenAddons = [];
+      preset.addons.forEach(addon => {
+        if (state.selectedAddons.has(addon.id)) {
+          addonsTotal += addon.price;
+          chosenAddons.push(addon);
+        }
+      });
+
+      if (state.isRushOrder) {
+        addonsTotal += 5000; // Standard rush surcharge
+      }
+
+      const rawSum = itemsSubtotal + addonsTotal;
+
+      // Calculate discount
+      let discountAmount = 0;
+      if (state.clientPromoCode && state.discountValue > 0) {
+        const enteredCode = dom.promoCodeInput.value.trim().toUpperCase();
+        if (enteredCode === state.clientPromoCode) {
+          if (state.discountType === "percent") {
+            discountAmount = Math.round(rawSum * (state.discountValue / 100));
+          } else {
+            discountAmount = Math.min(rawSum, state.discountValue);
+          }
+        }
+      }
+      state.appliedDiscountAmount = discountAmount;
+
+      const discountedSubtotal = Math.max(0, rawSum - discountAmount);
+
+      const zone = LAGOS_ZONES.find(z => z.id === state.selectedZoneId) || LAGOS_ZONES[0];
+      const deliveryFee = zone.fee;
+      const grandTotal = discountedSubtotal + deliveryFee;
+
+      // Deposit calculation
+      let depositDue = 0;
+      let balanceDue = 0;
+      if (state.depositPct && state.depositPct > 0 && state.depositPct < 100) {
+        depositDue = Math.round(grandTotal * (state.depositPct / 100));
+        balanceDue = grandTotal - depositDue;
+      }
+
+      return {
+        itemsSubtotal,
+        addonsTotal,
+        chosenAddons,
+        discountAmount,
+        discountedSubtotal,
+        zone,
+        deliveryFee,
+        grandTotal,
+        depositDue,
+        balanceDue
+      };
+    }
+
+    function recalculateTotals() {
+      const calc = calculateOrderNumbers();
+
+      dom.subtotalDisplay.textContent = formatNaira(calc.itemsSubtotal);
+      dom.addonsTotalDisplay.textContent = formatNaira(calc.addonsTotal);
+
+      if (calc.discountAmount > 0) {
+        dom.discountRow.style.display = "flex";
+        dom.discountLabel.textContent = `Promo Discount (${state.clientPromoCode})`;
+        dom.discountDisplay.textContent = `-${formatNaira(calc.discountAmount)}`;
+      } else {
+        dom.discountRow.style.display = "none";
+      }
+
+      dom.deliveryZoneLabel.textContent = `Dispatch (${calc.zone.name.split("/")[0].trim()})`;
+      dom.deliveryFeeDisplay.textContent = calc.deliveryFee === 0 ? "₦0 (Pickup)" : formatNaira(calc.deliveryFee);
+      dom.grandTotalDisplay.textContent = formatNaira(calc.grandTotal);
+
+      if (state.depositPct && state.depositPct > 0 && state.depositPct < 100) {
+        dom.depositBox.style.display = "flex";
+        dom.depositPctLabel.textContent = String(state.depositPct);
+        dom.depositDueDisplay.textContent = formatNaira(calc.depositDue);
+        dom.balanceDueDisplay.textContent = formatNaira(calc.balanceDue);
+      } else {
+        dom.depositBox.style.display = "none";
+      }
+    }
+
+    function addSelectedProductToCart() {
+      const preset = NICHE_PRESETS[state.nicheKey];
+      const selectedId = dom.productSelect.value;
+      const product = preset.products.find(p => p.id === selectedId);
+      if (!product) return;
+
+      const existing = state.cart.find(item => item.id === product.id);
+      if (existing) {
+        existing.qty += state.builderQty;
+      } else {
+        state.cart.push({
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          qty: state.builderQty
+        });
+      }
+
+      state.builderQty = 1;
+      dom.builderQty.textContent = "1";
+      renderCart();
+      showToast(`Added ${product.name}`);
+    }
+
+    function buildOrderReceiptText() {
+      const calc = calculateOrderNumbers();
+      const customerName = dom.customerName.value.trim();
+      const deliveryDate = dom.deliveryDate.value;
+      const note = dom.orderNote.value.trim();
+
+      const lines = [];
+      lines.push(`*NEW INSTANT ORDER — ${state.brandName.toUpperCase()}*`);
+      lines.push(`--------------------------------`);
+
+      if (customerName) {
+        lines.push(`*Customer:* ${customerName}`);
+      }
+      if (deliveryDate) {
+        lines.push(`*Delivery Date:* ${deliveryDate}`);
+      }
+      if (state.isRushOrder) {
+        lines.push(`*⚡ RUSH SAME-DAY ORDER*`);
+      }
+
+      lines.push(``);
+      lines.push(`*ORDER ITEMS:*`);
+      state.cart.forEach((item, index) => {
+        lines.push(`${index + 1}. ${item.name} (x${item.qty}) — ${formatNaira(item.price * item.qty)}`);
+      });
+
+      if (calc.chosenAddons.length > 0 || state.isRushOrder) {
+        lines.push(``);
+        lines.push(`*EXTRAS & ADD-ONS:*`);
+        calc.chosenAddons.forEach(addon => {
+          lines.push(`• ${addon.name} (+${formatNaira(addon.price)})`);
+        });
+        if (state.isRushOrder) {
+          lines.push(`• Express Same-Day Rush (+${formatNaira(5000)})`);
+        }
+      }
+
+      lines.push(``);
+      lines.push(`*DELIVERY ZONE:*`);
+      lines.push(`• ${calc.zone.name} (${calc.deliveryFee === 0 ? "₦0 Pickup" : formatNaira(calc.deliveryFee)})`);
+
+      if (note) {
+        lines.push(``);
+        lines.push(`*SPECIAL NOTE:*`);
+        lines.push(`${note}`);
+      }
+
+      lines.push(``);
+      lines.push(`--------------------------------`);
+      lines.push(`Items Subtotal: ${formatNaira(calc.itemsSubtotal)}`);
+      if (calc.addonsTotal > 0) {
+        lines.push(`Add-ons Total: ${formatNaira(calc.addonsTotal)}`);
+      }
+      if (calc.discountAmount > 0) {
+        lines.push(`Discount (${state.clientPromoCode}): -${formatNaira(calc.discountAmount)}`);
+      }
+      lines.push(`Delivery Fee: ${formatNaira(calc.deliveryFee)}`);
+      lines.push(`*GRAND TOTAL: ${formatNaira(calc.grandTotal)}*`);
+
+      if (state.depositPct && state.depositPct > 0 && state.depositPct < 100) {
+        lines.push(`• Deposit Due Today (${state.depositPct}%): *${formatNaira(calc.depositDue)}*`);
+        lines.push(`• Balance on Delivery: ${formatNaira(calc.balanceDue)}`);
+      }
+
+      lines.push(`--------------------------------`);
+      lines.push(`Please confirm availability & share payment details.`);
+
+      return lines.join("\n");
+    }
+
+    function handleWhatsAppCheckout() {
+      if (state.cart.length === 0) {
+        dom.validationText.textContent = "Please add at least 1 item to your order before checking out.";
+        dom.validationAlert.classList.add("visible");
+        dom.productSelect.focus();
+        return;
+      }
+
+      dom.validationAlert.classList.remove("visible");
+      const message = buildOrderReceiptText();
+      const encodedText = encodeURIComponent(message);
+      const waUrl = `https://wa.me/${state.whatsapp}?text=${encodedText}`;
+
+      window.open(waUrl, "_blank", "noopener");
+    }
+
+    function handleInstagramCheckout() {
+      if (state.cart.length === 0) {
+        dom.validationText.textContent = "Please add at least 1 item to your order before checking out.";
+        dom.validationAlert.classList.add("visible");
+        dom.productSelect.focus();
+        return;
+      }
+
+      dom.validationAlert.classList.remove("visible");
+      const message = buildOrderReceiptText();
+
+      // Copy receipt to clipboard automatically so user can paste if IG chat strips prefilled text
+      copyTextToClipboardSilently(message);
+
+      const encodedText = encodeURIComponent(message);
+      const igUrl = `https://ig.me/m/${state.igHandle}?text=${encodedText}`;
+
+      window.open(igUrl, "_blank", "noopener");
+      showToast("Receipt copied! Opening Instagram DM...");
+    }
+
+    function copyTextToClipboardSilently(text) {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+      } catch (err) {}
+      document.body.removeChild(textarea);
+    }
+
+    function copyTextWithToast(text, successMsg) {
+      copyTextToClipboardSilently(text);
+      showToast(successMsg);
+    }
+
+    /* ==========================================================================
+       ADMIN MODAL & JSON EXPORT-IMPORT
+       ========================================================================== */
+    function generateAdminShareData() {
+      const niche = dom.adminNiche.value;
+      const brand = dom.adminBrand.value.trim();
+      const slug = dom.adminSlug.value.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+      const rawPhone = dom.adminPhone.value.trim();
+      const rawIg = dom.adminIg.value.trim();
+      const dep = Number(dom.adminDeposit.value);
+      const promoRaw = dom.adminPromo.value.trim();
+      const hex = normalizeHexColor(dom.adminColorHex.value);
+
+      const url = new URL(window.location.href.split("?")[0]);
+      if (slug) {
+        url.searchParams.set("id", slug);
+      } else {
+        url.searchParams.set("n", niche);
+        if (brand) url.searchParams.set("b", brand);
+        if (rawPhone) url.searchParams.set("w", sanitizeNigerianPhone(rawPhone));
+        if (rawIg) url.searchParams.set("ig", sanitizeInstagramHandle(rawIg));
+        if (hex) url.searchParams.set("c", hex.replace("#", ""));
+        if (!isNaN(dep) && dep > 0 && dep < 100) url.searchParams.set("dep", dep);
+      }
+
+      const finalUrl = url.toString();
+      dom.generatedUrlDisplay.textContent = finalUrl;
+      dom.previewProspectUrlBtn.href = finalUrl;
+
+      // Generate ready-to-paste PAYING_CLIENTS JSON entry
+      const safeSlug = slug || "client_" + Math.random().toString(36).substring(2, 7);
+      const jsonSnippet = `
+${safeSlug}: {
+  niche: "${niche}",
+  brandName: "${brand || NICHE_PRESETS[niche].defaultBrand}",
+  whatsapp: "${sanitizeNigerianPhone(rawPhone)}",
+  igHandle: "${sanitizeInstagramHandle(rawIg)}",
+  color: "${hex ? hex.replace("#", "") : NICHE_PRESETS[niche].theme.primary.replace("#", "")}",
+  depositPct: ${!isNaN(dep) && dep > 0 && dep < 100 ? dep : 50},
+  promoCode: "${promoRaw ? promoRaw.split(":")[0].trim() : "LAGOS10"}",
+  discountType: "percent",
+  discountValue: 10,
+  logoUrl: ""
+},`.trim();
+
+      dom.generatedJsonDisplay.textContent = jsonSnippet;
+      return { finalUrl, jsonSnippet };
+    }
+
+    function openAdminModal() {
+      dom.adminNiche.value = state.nicheKey;
+      dom.adminBrand.value = state.brandName;
+      dom.adminSlug.value = "";
+      dom.adminPhone.value = state.whatsapp !== "2348000000000" ? state.whatsapp : "";
+      dom.adminIg.value = state.igHandle;
+      dom.adminDeposit.value = state.depositPct !== null ? state.depositPct : "";
+      dom.adminPromo.value = state.clientPromoCode ? `${state.clientPromoCode}:10%` : "";
+      if (state.customColor) {
+        dom.adminColorPicker.value = state.customColor;
+        dom.adminColorHex.value = state.customColor.replace("#", "");
+      } else {
+        dom.adminColorPicker.value = NICHE_PRESETS[state.nicheKey].theme.primary;
+        dom.adminColorHex.value = "";
+      }
+      generateAdminShareData();
+      dom.adminModal.classList.add("open");
+    }
+
+    function closeAdminModal() {
+      dom.adminModal.classList.remove("open");
+    }
+
+    /* ==========================================================================
+       EVENT LISTENERS
+       ========================================================================== */
+    function bindEvents() {
+      dom.builderMinus.addEventListener("click", () => {
+        if (state.builderQty > 1) {
+          state.builderQty -= 1;
+          dom.builderQty.textContent = String(state.builderQty);
+        }
+      });
+
+      dom.builderPlus.addEventListener("click", () => {
+        state.builderQty += 1;
+        dom.builderQty.textContent = String(state.builderQty);
+      });
+
+      dom.addToCartBtn.addEventListener("click", addSelectedProductToCart);
+
+      dom.cartList.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const idx = Number(btn.dataset.index);
+        const item = state.cart[idx];
+        if (!item) return;
+
+        if (action === "inc") {
+          item.qty += 1;
+        } else if (action === "dec") {
+          if (item.qty > 1) {
+            item.qty -= 1;
+          } else {
+            state.cart.splice(idx, 1);
+          }
+        } else if (action === "del") {
+          state.cart.splice(idx, 1);
+        }
+        renderCart();
+      });
+
+      dom.addonsContainer.addEventListener("change", (e) => {
+        const checkbox = e.target.closest(".addon-checkbox");
+        if (!checkbox) return;
+        const id = checkbox.value;
+        const labelCard = checkbox.closest(".addon-option");
+
+        if (checkbox.checked) {
+          state.selectedAddons.add(id);
+          labelCard.classList.add("selected");
+        } else {
+          state.selectedAddons.delete(id);
+          labelCard.classList.remove("selected");
+        }
+        recalculateTotals();
+      });
+
+      dom.rushToggle.addEventListener("change", (e) => {
+        state.isRushOrder = e.target.checked;
+        recalculateTotals();
+      });
+
+      dom.applyPromoBtn.addEventListener("click", () => {
+        const entered = dom.promoCodeInput.value.trim().toUpperCase();
+        if (!entered) {
+          showToast("Please enter a promo code");
+          return;
+        }
+        if (state.clientPromoCode && entered === state.clientPromoCode) {
+          showToast(`Promo code "${state.clientPromoCode}" applied successfully!`);
+          recalculateTotals();
+        } else {
+          showToast("Invalid promo code");
+          recalculateTotals();
+        }
+      });
+
+      dom.zoneSelect.addEventListener("change", (e) => {
+        state.selectedZoneId = e.target.value;
+        recalculateTotals();
+      });
+
+      dom.whatsappCheckoutBtn.addEventListener("click", handleWhatsAppCheckout);
+      dom.instagramCheckoutBtn.addEventListener("click", handleInstagramCheckout);
+
+      dom.copyReceiptBtn.addEventListener("click", () => {
+        if (state.cart.length === 0) {
+          dom.validationText.textContent = "Add at least 1 item before copying your receipt.";
+          dom.validationAlert.classList.add("visible");
+          return;
+        }
+        dom.validationAlert.classList.remove("visible");
+        copyTextWithToast(buildOrderReceiptText(), "Order receipt copied to clipboard!");
+      });
+
+      // Admin Modal
+      dom.openAdminBtn.addEventListener("click", openAdminModal);
+      dom.closeAdminBtn.addEventListener("click", closeAdminModal);
+      dom.adminModal.addEventListener("click", (e) => {
+        if (e.target === dom.adminModal) closeAdminModal();
+      });
+
+      [dom.adminNiche, dom.adminBrand, dom.adminSlug, dom.adminPhone, dom.adminIg, dom.adminDeposit, dom.adminPromo].forEach(el => {
+        el.addEventListener("input", () => {
+          if (el === dom.adminNiche && !dom.adminColorHex.value.trim()) {
+            dom.adminColorPicker.value = NICHE_PRESETS[dom.adminNiche.value].theme.primary;
+          }
+          generateAdminShareData();
+        });
+      });
+
+      dom.adminColorPicker.addEventListener("input", (e) => {
+        dom.adminColorHex.value = e.target.value.replace("#", "");
+        generateAdminShareData();
+      });
+
+      dom.adminColorHex.addEventListener("input", (e) => {
+        const valid = normalizeHexColor(e.target.value);
+        if (valid) dom.adminColorPicker.value = valid;
+        generateAdminShareData();
+      });
+
+      dom.adminResetColor.addEventListener("click", () => {
+        dom.adminColorHex.value = "";
+        dom.adminColorPicker.value = NICHE_PRESETS[dom.adminNiche.value].theme.primary;
+        generateAdminShareData();
+      });
+
+      dom.copyProspectUrlBtn.addEventListener("click", () => {
+        const { finalUrl } = generateAdminShareData();
+        copyTextWithToast(finalUrl, "Shareable order link copied!");
+      });
+
+      dom.copyJsonEntryBtn.addEventListener("click", () => {
+        const { jsonSnippet } = generateAdminShareData();
+        copyTextWithToast(jsonSnippet, "PAYING_CLIENTS JSON entry copied!");
+      });
+    }
+
+    // Initialize Application
+    (function init() {
+      const { isAdmin } = parseRouteParams();
+      renderBrandHeader();
+      renderCatalogAndZones();
+      renderCart();
+      bindEvents();
+
+      if (isAdmin) {
+        openAdminModal();
+      }
+    })();
+  </script>
+</body>
+</html>
